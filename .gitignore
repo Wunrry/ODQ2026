@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+
+# Local analysis outputs
+eda/output/
+
+# Large source data from organizers
+H2Oリテイリング様/**/*.csv
+H2Oリテイリング様/**/*.xlsx
+NANKAI様/**/*.csv
+NANKAI様/**/*.xlsx
+※必読※準備ガイドライン/※必読※ODQガイドライン_Ver２.pdf
+
+# OS / editor noise
+.DS_Store
+AGENTS.md

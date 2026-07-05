@@ -1,0 +1,22 @@
+[project]
+name = "odq2026"
+version = "0.1.0"
+description = "EDA pipeline for ODQ2026 organizer datasets"
+readme = "eda/README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "duckdb>=1.4.0",
+  "japanize-matplotlib>=1.1.3",
+  "matplotlib>=3.10.0",
+  "openpyxl>=3.1.0",
+]
+
+[project.scripts]
+odq2026-eda = "eda.run_eda:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["eda"]
