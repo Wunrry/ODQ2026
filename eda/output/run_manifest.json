@@ -1,0 +1,39 @@
+{
+  "generated_at_utc": "2026-07-05T10:19:47.762856+00:00",
+  "threads": 4,
+  "runtime_seconds": 405.9,
+  "database": "eda/output/odq2026_eda.duckdb",
+  "tables": [
+    "eda/output/tables/dataset_inventory.csv",
+    "eda/output/tables/quality_flags.csv",
+    "eda/output/tables/h2o_daily_metrics.csv",
+    "eda/output/tables/h2o_daily_store_metrics.csv",
+    "eda/output/tables/h2o_hourly_metrics.csv",
+    "eda/output/tables/h2o_category_metrics.csv",
+    "eda/output/tables/h2o_member_profile.csv",
+    "eda/output/tables/nankai_monthly_channel_metrics.csv",
+    "eda/output/tables/nankai_daily_channel_metrics.csv",
+    "eda/output/tables/nankai_hourly_channel_metrics.csv",
+    "eda/output/tables/nankai_station_channel_metrics.csv",
+    "eda/output/tables/nankai_od_channel_metrics.csv",
+    "eda/output/tables/cross_source_calendar_view.csv",
+    "eda/output/summary.md"
+  ],
+  "dictionaries": [
+    "eda/output/tables/dictionaries/h2o_data_dictionary.csv",
+    "eda/output/tables/dictionaries/nankai_data_dictionary.csv",
+    "eda/output/tables/dictionaries/combined_data_dictionary.csv"
+  ],
+  "figures": [
+    "eda/output/figures/h2o_daily_metrics.png",
+    "eda/output/figures/h2o_hourly_item_rows.png",
+    "eda/output/figures/h2o_top_stores.png",
+    "eda/output/figures/h2o_top_departs.png",
+    "eda/output/figures/h2o_member_age_gender.png",
+    "eda/output/figures/nankai_monthly_channels.png",
+    "eda/output/figures/nankai_hourly_board_events.png",
+    "eda/output/figures/nankai_top_stations.png",
+    "eda/output/figures/nankai_top_od_pairs.png",
+    "eda/output/figures/cross_source_monthly_index.png"
+  ]
+}

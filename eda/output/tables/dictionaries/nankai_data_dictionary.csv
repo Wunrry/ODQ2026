@@ -1,0 +1,15 @@
+dataset_id,sheet_name,column_no,physical_name,logical_name,description_example,pk_flag,not_null_flag,data_type,notes
+NANKAI_IC,IC磁気OD,1,乗車駅,乗車駅名,難波,,NOT NULL,STRING,南海電鉄沿線の駅名
+NANKAI_IC,IC磁気OD,2,降車駅,降車駅名,関西空港,,NOT NULL,STRING,乗車駅不明を含む
+NANKAI_IC,IC磁気OD,3,乗車日,乗車日,20260306,,NOT NULL,STRING (YYYYMMDD),ハイフンなし 8 桁
+NANKAI_IC,IC磁気OD,4,乗車時刻,乗車時刻,07:30,,NOT NULL,STRING (HH:MM),分単位
+NANKAI_IC,IC磁気OD,5,降車時刻,降車時刻,08:15,,NOT NULL,STRING (HH:MM),日跨ぎで降車＜乗車となる行あり
+NANKAI_QR,QRデジタル,1,use_kind,利用区分,乗車 / 降車,,NOT NULL,STRING,1 行 = タップイベント
+NANKAI_QR,QRデジタル,2,use_datetime,利用日時,2026-03-01 08:29:21,,NOT NULL,"DATETIME
+ (YYYY-MM-DD HH:MM:SS)",秒単位
+NANKAI_QR,QRデジタル,3,station_name,駅名,難波,,NOT NULL,STRING,タップが発生した駅
+NANKAI_VISA,Visaタッチ,1,乗車駅,乗車駅名,堺,,NOT NULL,STRING,IC/磁気 OD と同一列名
+NANKAI_VISA,Visaタッチ,2,降車駅,降車駅名,難波,,NOT NULL,STRING,
+NANKAI_VISA,Visaタッチ,3,乗車日,乗車日,2026-03-01,,NOT NULL,STRING (YYYY-MM-DD),ハイフン区切り
+NANKAI_VISA,Visaタッチ,4,乗車時刻,乗車時刻,11:08:02,,NOT NULL,STRING (HH:MM:SS),秒単位
+NANKAI_VISA,Visaタッチ,5,降車時刻,降車時刻,14:25:32,,NOT NULL,STRING (HH:MM:SS),日跨ぎで降車＜乗車となる行あり

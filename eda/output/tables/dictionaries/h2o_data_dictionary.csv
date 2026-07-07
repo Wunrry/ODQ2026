@@ -1,0 +1,31 @@
+dataset_id,sheet_name,column_no,physical_name,logical_name,description_example,pk_flag,not_null_flag,data_type,notes
+H2O_FoodMS,食品MS,1,customer_id_foods,食品会員識別子,47f5af88-b567-418e-bfe0-1ef9b6e08a61,〇,NOT NULL,STRING,
+H2O_FoodMS,食品MS,2,seibetsu,性別,"1：男性, 2：女性, 9：その他",,NULLABLE,INTEGER,
+H2O_FoodMS,食品MS,3,age_range,年代,30代,,NULLABLE,STRING,10代～80代、その他
+H2O_FoodMS,食品MS,4,address1,都道府県,大阪府,,NULLABLE,STRING,大阪府に限定
+H2O_FoodMS,食品MS,5,address2,市,堺市,,NULLABLE,STRING,堺市・大阪市（南部）に限定
+H2O_FoodMS,食品MS,6,address3,区,堺西区,,NULLABLE,STRING,区レベル
+H2O_POS,食品TR,1,customer_id_foods,食品会員識別子,759ad012-d874-48f1-bf1a-4e23df9558f7,,NULLABLE,STRING,
+H2O_POS,食品TR,2,customer_id_hyakkaten,百貨店会員識別子,16c29064-be20-44f8-a34d-5a01f0ea8fda,,NULLABLE,STRING,
+H2O_POS,食品TR,3,raitenbi,来店日,2025-04-01,,NOT NULL,DATE (YYYY-MM-DD),
+H2O_POS,食品TR,4,raitenjihunbyou,来店時間,10:40:43,,NULLABLE,TIME (HH:MM:SS),
+H2O_POS,食品TR,5,tenpomei,店舗名,Ｉ桑津,,NULLABLE,STRING,
+H2O_POS,食品TR,6,kosuu,個数,1,,NULLABLE,NUMERIC,
+H2O_POS,食品TR,7,nebikizumizeinukikaiagekingaku,金額（値引き済税抜買上金額）,202,,NULLABLE,NUMERIC,10万円以上は有効数字2桁とし、2桁目を0か5に丸める処理を実施
+H2O_POS,食品TR,8,depart,デパート,要冷惣菜,,NULLABLE,STRING,
+H2O_POS,食品TR,9,line,ライン,チルドパン,,NULLABLE,STRING,
+H2O_POS,食品TR,10,class,クラス,惣菜パン,,NULLABLE,STRING,
+H2O_HyakkatenMS,百貨店MS,1,customer_id_hyakkaten,百貨店会員識別子,a1b2c3d4-e5f6-7890-abcd-ef1234567890,〇,NOT NULL,STRING,
+H2O_HyakkatenMS,百貨店MS,2,seibetsu,性別,"1：男性, 2：女性, 9：その他",,NULLABLE,INTEGER,
+H2O_HyakkatenMS,百貨店MS,3,age_range,年代,30代,,NULLABLE,STRING,10代～80代、その他
+H2O_HyakkatenMS,百貨店MS,4,address1,都道府県,大阪府,,NULLABLE,STRING,大阪府に限定
+H2O_HyakkatenMS,百貨店MS,5,address2,市,堺市,,NULLABLE,STRING,堺市・大阪市（南部）に限定
+H2O_HyakkatenMS,百貨店MS,6,address3,区,堺西区,,NULLABLE,STRING,区レベル
+H2O_HyakkatenTR,百貨店TR,1,customer_id_hyakkaten,百貨店会員識別子,29b4212c-eb23-44e3-a229-57474b0d8a89,,NOT NULL,STRING,
+H2O_HyakkatenTR,百貨店TR,2,customer_id_foods,食品会員識別子,,,NULLABLE,STRING,
+H2O_HyakkatenTR,百貨店TR,3,keijouymd,計上日,20250401,,NOT NULL,STRING (YYYYMMDD),ハイフンなし 8 桁
+H2O_HyakkatenTR,百貨店TR,4,tenponmkj,店舗名,阪急うめだ本店,,NULLABLE,STRING,阪急・阪神各店
+H2O_HyakkatenTR,百貨店TR,5,uriageshuukeikeijousuu,数量,1,,NULLABLE,NUMERIC,
+H2O_HyakkatenTR,百貨店TR,6,keijougaku,計上額,1200,,NULLABLE,NUMERIC,10万円以上は有効数字2桁とし、2桁目を0か5に丸める処理を実施
+H2O_HyakkatenTR,百貨店TR,7,mddaibunnm,大分類,フード,,NULLABLE,STRING,
+H2O_HyakkatenTR,百貨店TR,8,mdchuubunnm,中分類,菓子,,NULLABLE,STRING,
