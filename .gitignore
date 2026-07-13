@@ -6,7 +6,11 @@ __pycache__/
 .venv/
 
 # Local analysis outputs
-eda/output/
+*.duckdb*
+
+# External open-data downloads
+external_data/raw/
+external_data/processed/
 
 # Large source data from organizers
 H2Oリテイリング様/**/*.csv

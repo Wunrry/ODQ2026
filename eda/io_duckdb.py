@@ -4,7 +4,16 @@ from pathlib import Path
 
 import duckdb
 
-from .config import H2O_MS_PATH, H2O_TR_PATH, NANKAI_IC_GLOB, NANKAI_QR_GLOB, NANKAI_VISA_GLOB, OUTPUT_DIR
+from .config import (
+    H2O_HYAKKATEN_MS_PATH,
+    H2O_HYAKKATEN_TR_PATH,
+    H2O_MS_PATH,
+    H2O_TR_PATH,
+    NANKAI_IC_GLOB,
+    NANKAI_QR_GLOB,
+    NANKAI_VISA_GLOB,
+    OUTPUT_DIR,
+)
 
 
 def sql_quote(value: str) -> str:
@@ -22,6 +31,8 @@ def configure_connection(con: duckdb.DuckDBPyConnection, threads: int) -> None:
 def build_views(con: duckdb.DuckDBPyConnection) -> None:
     h2o_tr_path = sql_quote(str(H2O_TR_PATH))
     h2o_ms_path = sql_quote(str(H2O_MS_PATH))
+    h2o_hyakkaten_tr_path = sql_quote(str(H2O_HYAKKATEN_TR_PATH))
+    h2o_hyakkaten_ms_path = sql_quote(str(H2O_HYAKKATEN_MS_PATH))
     nankai_ic_glob = sql_quote(str(NANKAI_IC_GLOB))
     nankai_visa_glob = sql_quote(str(NANKAI_VISA_GLOB))
     nankai_qr_glob = sql_quote(str(NANKAI_QR_GLOB))
@@ -84,6 +95,66 @@ def build_views(con: duckdb.DuckDBPyConnection) -> None:
             header = true,
             columns = {{
                 'customer_id_foods': 'VARCHAR',
+                'seibetsu': 'VARCHAR',
+                'age_range': 'VARCHAR',
+                'address1': 'VARCHAR',
+                'address2': 'VARCHAR',
+                'address3': 'VARCHAR'
+            }}
+        )
+        """
+    )
+
+    con.execute(
+        f"""
+        CREATE OR REPLACE VIEW h2o_hyakkaten_tr AS
+        SELECT
+            NULLIF(TRIM(customer_id_hyakkaten), '') AS customer_id_hyakkaten,
+            NULLIF(TRIM(customer_id_foods), '') AS customer_id_foods,
+            CAST(TRY_STRPTIME(NULLIF(TRIM(keijouymd), ''), '%Y%m%d') AS DATE) AS accounting_date,
+            NULLIF(TRIM(tenponmkj), '') AS store_name,
+            TRY_CAST(NULLIF(TRIM(uriageshuukeikeijousuu), '') AS DOUBLE) AS quantity,
+            TRY_CAST(NULLIF(TRIM(keijougaku), '') AS DOUBLE) AS accounting_amount,
+            COALESCE(NULLIF(TRIM(mddaibunnm), ''), '不明') AS major_category,
+            COALESCE(NULLIF(TRIM(mdchuubunnm), ''), '不明') AS middle_category
+        FROM read_csv(
+            '{h2o_hyakkaten_tr_path}',
+            header = true,
+            columns = {{
+                'customer_id_foods': 'VARCHAR',
+                'customer_id_hyakkaten': 'VARCHAR',
+                'keijouymd': 'VARCHAR',
+                'tenponmkj': 'VARCHAR',
+                'keijougaku': 'VARCHAR',
+                'uriageshuukeikeijousuu': 'VARCHAR',
+                'mddaibunnm': 'VARCHAR',
+                'mdchuubunnm': 'VARCHAR'
+            }}
+        )
+        """
+    )
+
+    con.execute(
+        f"""
+        CREATE OR REPLACE VIEW h2o_hyakkaten_ms AS
+        SELECT
+            NULLIF(TRIM(customer_id_hyakkaten), '') AS customer_id_hyakkaten,
+            CASE
+                WHEN NULLIF(TRIM(seibetsu), '') = '1' THEN '男性'
+                WHEN NULLIF(TRIM(seibetsu), '') = '2' THEN '女性'
+                WHEN NULLIF(TRIM(seibetsu), '') = '9' THEN 'その他'
+                ELSE '不明'
+            END AS gender_label,
+            TRY_CAST(NULLIF(TRIM(seibetsu), '') AS INTEGER) AS gender_code,
+            COALESCE(NULLIF(TRIM(age_range), ''), '不明') AS age_range,
+            COALESCE(NULLIF(TRIM(address1), ''), '不明') AS prefecture,
+            COALESCE(NULLIF(TRIM(address2), ''), '不明') AS city,
+            COALESCE(NULLIF(TRIM(address3), ''), '不明') AS ward
+        FROM read_csv(
+            '{h2o_hyakkaten_ms_path}',
+            header = true,
+            columns = {{
+                'customer_id_hyakkaten': 'VARCHAR',
                 'seibetsu': 'VARCHAR',
                 'age_range': 'VARCHAR',
                 'address1': 'VARCHAR',
@@ -302,6 +373,26 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
         FROM h2o_ms
         UNION ALL
         SELECT
+            'H2O_HyakkatenTR',
+            '百貨店購買明細行',
+            COUNT(*),
+            MIN(accounting_date),
+            MAX(accounting_date),
+            1,
+            '1行=百貨店購買明細。食品スーパー明細とは金額・日付口径が異なる。'
+        FROM h2o_hyakkaten_tr
+        UNION ALL
+        SELECT
+            'H2O_HyakkatenMS',
+            '百貨店会員マスタ',
+            COUNT(*),
+            NULL,
+            NULL,
+            1,
+            '1行=1百貨店会員。期間属性は持たない。'
+        FROM h2o_hyakkaten_ms
+        UNION ALL
+        SELECT
             'NANKAI_IC',
             'OD行程',
             COUNT(*),
@@ -363,6 +454,32 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
             FROM h2o_ms ms
             LEFT JOIN h2o_active active USING (customer_id_foods)
         ),
+        hyakkaten_active AS (
+            SELECT customer_id_hyakkaten
+            FROM h2o_hyakkaten_tr
+            WHERE customer_id_hyakkaten IS NOT NULL
+            GROUP BY 1
+        ),
+        hyakkaten_tr_stats AS (
+            SELECT
+                COUNT(*) FILTER (WHERE customer_id_hyakkaten IS NULL) AS blank_hyakkaten_member_rows,
+                COUNT(*) FILTER (WHERE customer_id_foods IS NULL) AS blank_food_member_rows,
+                COUNT(*) FILTER (WHERE accounting_date IS NULL) AS invalid_accounting_date_rows,
+                APPROX_COUNT_DISTINCT(store_name) AS approx_distinct_stores,
+                APPROX_COUNT_DISTINCT(major_category) AS approx_distinct_major_categories,
+                APPROX_COUNT_DISTINCT(middle_category) AS approx_distinct_middle_categories
+            FROM h2o_hyakkaten_tr
+        ),
+        hyakkaten_ms_stats AS (
+            SELECT
+                COUNT(*) FILTER (WHERE gender_code IS NULL) AS missing_gender_rows,
+                COUNT(*) FILTER (WHERE age_range = '不明') AS missing_age_rows,
+                APPROX_COUNT_DISTINCT(city) AS distinct_cities,
+                APPROX_COUNT_DISTINCT(ward) AS distinct_wards,
+                COUNT(*) FILTER (WHERE active.customer_id_hyakkaten IS NOT NULL) AS active_members
+            FROM h2o_hyakkaten_ms ms
+            LEFT JOIN hyakkaten_active active USING (customer_id_hyakkaten)
+        ),
         nankai_ic_stats AS (
             SELECT
                 COUNT(*) FILTER (WHERE is_overnight) AS overnight_trips,
@@ -415,6 +532,28 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
             SELECT 'H2O_FoodMS', 'distinct_wards', distinct_wards, 'count', '区级数近似值' FROM h2o_ms_stats
             UNION ALL
             SELECT 'H2O_FoodMS', 'active_members', active_members, 'members', '在POS里出现过的会员数' FROM h2o_ms_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'blank_hyakkaten_member_rows', blank_hyakkaten_member_rows, 'rows', '百貨店会員ID欠損行数' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'blank_food_member_rows', blank_food_member_rows, 'rows', '食品会員ID欠損行数' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'invalid_accounting_date_rows', invalid_accounting_date_rows, 'rows', '計上日解析失敗行数' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'approx_distinct_stores', approx_distinct_stores, 'count', '百貨店店舗数の近似値' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'approx_distinct_major_categories', approx_distinct_major_categories, 'count', '大分類数の近似値' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenTR', 'approx_distinct_middle_categories', approx_distinct_middle_categories, 'count', '中分類数の近似値' FROM hyakkaten_tr_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenMS', 'missing_gender_rows', missing_gender_rows, 'rows', '性別欠損行数' FROM hyakkaten_ms_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenMS', 'missing_age_rows', missing_age_rows, 'rows', '年代欠損行数' FROM hyakkaten_ms_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenMS', 'distinct_cities', distinct_cities, 'count', '市数の近似値' FROM hyakkaten_ms_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenMS', 'distinct_wards', distinct_wards, 'count', '区数の近似値' FROM hyakkaten_ms_stats
+            UNION ALL
+            SELECT 'H2O_HyakkatenMS', 'active_members', active_members, 'members', '百貨店TRに出現した会員数' FROM hyakkaten_ms_stats
             UNION ALL
             SELECT 'NANKAI_IC', 'overnight_trips', overnight_trips, 'rows', '跨日OD行数' FROM nankai_ic_stats
             UNION ALL
@@ -539,6 +678,105 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
         LEFT JOIN active USING (customer_id_foods)
         GROUP BY 1, 2, 3, 4, 5
         ORDER BY member_count DESC
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_hyakkaten_daily_metrics AS
+        SELECT
+            accounting_date,
+            STRFTIME(accounting_date, '%Y-%m') AS month_id,
+            CAST(EXTRACT(ISODOW FROM accounting_date) AS INTEGER) AS iso_weekday,
+            CASE WHEN EXTRACT(ISODOW FROM accounting_date) IN (6, 7) THEN TRUE ELSE FALSE END AS is_weekend,
+            COUNT(*) AS item_rows,
+            SUM(COALESCE(quantity, 0)) AS total_quantity,
+            SUM(COALESCE(accounting_amount, 0)) AS total_sales_amount,
+            COUNT(*) FILTER (WHERE customer_id_foods IS NOT NULL) AS food_member_linked_item_rows,
+            APPROX_COUNT_DISTINCT(customer_id_hyakkaten) AS approx_unique_hyakkaten_members,
+            APPROX_COUNT_DISTINCT(customer_id_foods) FILTER (WHERE customer_id_foods IS NOT NULL) AS approx_unique_food_members
+        FROM h2o_hyakkaten_tr
+        GROUP BY 1, 2, 3, 4
+        ORDER BY accounting_date
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_hyakkaten_store_metrics AS
+        SELECT
+            store_name,
+            COUNT(*) AS item_rows,
+            SUM(COALESCE(quantity, 0)) AS total_quantity,
+            SUM(COALESCE(accounting_amount, 0)) AS total_sales_amount,
+            APPROX_COUNT_DISTINCT(customer_id_hyakkaten) AS approx_unique_hyakkaten_members
+        FROM h2o_hyakkaten_tr
+        GROUP BY 1
+        ORDER BY total_sales_amount DESC
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_hyakkaten_category_metrics AS
+        SELECT
+            major_category,
+            middle_category,
+            COUNT(*) AS item_rows,
+            SUM(COALESCE(quantity, 0)) AS total_quantity,
+            SUM(COALESCE(accounting_amount, 0)) AS total_sales_amount,
+            APPROX_COUNT_DISTINCT(customer_id_hyakkaten) AS approx_unique_hyakkaten_members
+        FROM h2o_hyakkaten_tr
+        GROUP BY 1, 2
+        ORDER BY total_sales_amount DESC
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_hyakkaten_member_profile AS
+        WITH active AS (
+            SELECT customer_id_hyakkaten
+            FROM h2o_hyakkaten_tr
+            GROUP BY 1
+        )
+        SELECT
+            gender_label,
+            age_range,
+            prefecture,
+            city,
+            ward,
+            COUNT(*) AS member_count,
+            COUNT(*) FILTER (WHERE active.customer_id_hyakkaten IS NOT NULL) AS active_member_count
+        FROM h2o_hyakkaten_ms
+        LEFT JOIN active USING (customer_id_hyakkaten)
+        GROUP BY 1, 2, 3, 4, 5
+        ORDER BY member_count DESC
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_cross_business_member_metrics AS
+        WITH food_members AS (
+            SELECT customer_id_foods, MAX(customer_id_hyakkaten) AS linked_hyakkaten_id
+            FROM h2o_tr
+            WHERE customer_id_foods IS NOT NULL
+            GROUP BY 1
+        ),
+        department_members AS (
+            SELECT customer_id_hyakkaten, MAX(customer_id_foods) AS linked_food_id
+            FROM h2o_hyakkaten_tr
+            WHERE customer_id_hyakkaten IS NOT NULL
+            GROUP BY 1
+        )
+        SELECT '食品TRアクティブ会員' AS population, COUNT(*) AS member_count FROM food_members
+        UNION ALL
+        SELECT '食品TR内百貨店ID連携会員', COUNT(*) FILTER (WHERE linked_hyakkaten_id IS NOT NULL) FROM food_members
+        UNION ALL
+        SELECT '百貨店TRアクティブ会員', COUNT(*) FROM department_members
+        UNION ALL
+        SELECT '百貨店TR内食品ID連携会員', COUNT(*) FILTER (WHERE linked_food_id IS NOT NULL) FROM department_members
         """
     )
 
@@ -906,12 +1144,19 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
             SELECT CAST(day AS DATE) AS metric_date
             FROM generate_series(DATE '2025-04-01', DATE '2026-03-31', INTERVAL 1 DAY) AS t(day)
         ),
-        h2o AS (
+        h2o_food AS (
             SELECT
                 visit_date AS metric_date,
                 item_rows,
                 total_sales_amount
             FROM h2o_daily_metrics
+        ),
+        h2o_hyakkaten AS (
+            SELECT
+                accounting_date AS metric_date,
+                item_rows,
+                total_sales_amount
+            FROM h2o_hyakkaten_daily_metrics
         ),
         ic AS (
             SELECT
@@ -940,13 +1185,16 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
                 STRFTIME(d.metric_date, '%Y-%m') AS month_id,
                 CAST(EXTRACT(ISODOW FROM d.metric_date) AS INTEGER) AS iso_weekday,
                 CASE WHEN EXTRACT(ISODOW FROM d.metric_date) IN (6, 7) THEN TRUE ELSE FALSE END AS is_weekend,
-                COALESCE(h2o.item_rows, 0) AS h2o_item_rows,
-                COALESCE(h2o.total_sales_amount, 0) AS h2o_sales_amount,
+                COALESCE(h2o_food.item_rows, 0) AS h2o_item_rows,
+                COALESCE(h2o_food.total_sales_amount, 0) AS h2o_sales_amount,
+                COALESCE(h2o_hyakkaten.item_rows, 0) AS h2o_hyakkaten_item_rows,
+                COALESCE(h2o_hyakkaten.total_sales_amount, 0) AS h2o_hyakkaten_sales_amount,
                 COALESCE(ic.ic_trip_count, 0) AS nankai_ic_trip_count,
                 COALESCE(visa.visa_trip_count, 0) AS nankai_visa_trip_count,
                 COALESCE(qr.qr_event_count, 0) AS nankai_qr_event_count
             FROM date_spine d
-            LEFT JOIN h2o USING (metric_date)
+            LEFT JOIN h2o_food USING (metric_date)
+            LEFT JOIN h2o_hyakkaten USING (metric_date)
             LEFT JOIN ic USING (metric_date)
             LEFT JOIN visa USING (metric_date)
             LEFT JOIN qr USING (metric_date)
@@ -955,11 +1203,34 @@ def build_tables(con: duckdb.DuckDBPyConnection, include_heavy_tables: bool) -> 
             *,
             100.0 * h2o_item_rows / AVG(h2o_item_rows) OVER () AS h2o_item_rows_index,
             100.0 * h2o_sales_amount / AVG(h2o_sales_amount) OVER () AS h2o_sales_index,
+            100.0 * h2o_hyakkaten_item_rows / AVG(h2o_hyakkaten_item_rows) OVER () AS h2o_hyakkaten_item_rows_index,
+            100.0 * h2o_hyakkaten_sales_amount / AVG(h2o_hyakkaten_sales_amount) OVER () AS h2o_hyakkaten_sales_index,
             100.0 * nankai_ic_trip_count / AVG(nankai_ic_trip_count) OVER () AS nankai_ic_index,
             100.0 * nankai_visa_trip_count / AVG(nankai_visa_trip_count) OVER () AS nankai_visa_index,
             100.0 * nankai_qr_event_count / AVG(nankai_qr_event_count) OVER () AS nankai_qr_index
         FROM merged
         ORDER BY metric_date
+        """
+    )
+
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE h2o_hyakkaten_nankai_alignment_metrics AS
+        SELECT
+            CASE
+                WHEN GROUPING(is_weekend) = 1 THEN 'all_days'
+                WHEN is_weekend THEN 'weekend'
+                ELSE 'weekday'
+            END AS day_segment,
+            COUNT(*) AS day_count,
+            CORR(h2o_hyakkaten_sales_amount, nankai_ic_trip_count) AS corr_hyakkaten_sales_ic,
+            CORR(h2o_hyakkaten_sales_amount, nankai_visa_trip_count) AS corr_hyakkaten_sales_visa,
+            CORR(h2o_hyakkaten_sales_amount, nankai_qr_event_count) AS corr_hyakkaten_sales_qr,
+            AVG(h2o_hyakkaten_sales_amount) AS avg_hyakkaten_sales,
+            AVG(nankai_ic_trip_count) AS avg_ic_trips
+        FROM cross_source_calendar_view
+        GROUP BY GROUPING SETS ((), (is_weekend))
+        ORDER BY CASE day_segment WHEN 'all_days' THEN 1 WHEN 'weekday' THEN 2 ELSE 3 END
         """
     )
 

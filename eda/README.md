@@ -9,7 +9,7 @@
 
 ## 为什么这样设计
 
-- 原始数据体量大：`H2O` POS 明细约 4717 万行，`NANKAI` IC/磁気 OD 约 1.92 亿行。
+- 原始数据体量大：`H2O` 食品 POS 明细约 4717 万行、百货店明细约 222 万行，`NANKAI` IC/磁気 OD 为亿级数据。
 - 第一轮工作更适合走“全量扫描 + 聚合输出”，而不是把大 CSV 整体读进 `pandas`。
 - 因此默认技术路线选 `DuckDB + Python`：
   - `DuckDB` 负责直接扫描 CSV 并做聚合；
@@ -19,6 +19,8 @@
 
 - `H2O` POS 一行是**商品明细行**，不是一次购物单，也不是一次来店。
 - `H2O/FoodMS.csv` 是**会员主数据**。
+- `H2O/大阪公立大学データコンペ_百貨店_匿名後.csv` 是**百货店购买明细**，一行同样不是订单。
+- `H2O/HyakkatenMS.csv` 是**百货店会员主数据**。
 - `NANKAI` 的 `IC_磁気` 与 `タッチ決済` 一行是**一次 OD 行程**。
 - `NANKAI/QR` 一行是**单次乘车或降车 tap 事件**，不能直接当作 OD。
 - `IC_磁気` 与 `タッチ決済` 如果出现 `降車時刻 < 乗車時刻`，按**跨日行程**处理，不直接删掉。
@@ -73,6 +75,12 @@ uv run odq2026-eda --skip-figures
 - `h2o_hourly_metrics.csv`
 - `h2o_category_metrics.csv`
 - `h2o_member_profile.csv`
+- `h2o_hyakkaten_daily_metrics.csv`
+- `h2o_hyakkaten_store_metrics.csv`
+- `h2o_hyakkaten_category_metrics.csv`
+- `h2o_hyakkaten_member_profile.csv`
+- `h2o_cross_business_member_metrics.csv`
+- `h2o_hyakkaten_nankai_alignment_metrics.csv`
 - `nankai_monthly_channel_metrics.csv`
 - `nankai_daily_channel_metrics.csv`
 - `nankai_hourly_channel_metrics.csv`

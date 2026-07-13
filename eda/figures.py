@@ -192,6 +192,60 @@ def plot_h2o_member_age_gender(con: duckdb.DuckDBPyConnection) -> Path:
     return path
 
 
+def plot_h2o_hyakkaten_daily(con: duckdb.DuckDBPyConnection) -> Path:
+    ensure_plotting_imports()
+    rows = fetch_rows(
+        con,
+        """
+        SELECT accounting_date, item_rows, total_sales_amount
+        FROM h2o_hyakkaten_daily_metrics
+        ORDER BY accounting_date
+        """,
+    )
+    dates = [row["accounting_date"] for row in rows]
+    item_rows = [float(row["item_rows"]) for row in rows]
+    sales = [float(row["total_sales_amount"]) for row in rows]
+    fig, axes = plt.subplots(2, 1, figsize=figure_size(14, 8), sharex=True)
+    axes[0].plot(dates, item_rows, color="#805ad5", linewidth=1.5)
+    axes[0].set_title("H2O 百货店日度明细行数")
+    axes[0].yaxis.set_major_formatter(metric_formatter())
+    axes[0].grid(alpha=0.2)
+    axes[1].plot(dates, sales, color="#c05621", linewidth=1.5)
+    axes[1].set_title("H2O 百货店日度计上额")
+    axes[1].yaxis.set_major_formatter(metric_formatter())
+    axes[1].grid(alpha=0.2)
+    fig.tight_layout()
+    path = FIGURES_DIR / "h2o_hyakkaten_daily_metrics.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
+def plot_h2o_hyakkaten_top_categories(con: duckdb.DuckDBPyConnection) -> Path:
+    ensure_plotting_imports()
+    rows = fetch_rows(
+        con,
+        """
+        SELECT major_category, SUM(total_sales_amount) AS total_sales_amount
+        FROM h2o_hyakkaten_category_metrics
+        GROUP BY 1
+        ORDER BY total_sales_amount DESC
+        LIMIT 15
+        """,
+    )
+    labels = [str(row["major_category"]) for row in rows][::-1]
+    values = [float(row["total_sales_amount"]) for row in rows][::-1]
+    fig, ax = plt.subplots(figsize=figure_size(12, 8))
+    ax.barh(labels, values, color="#805ad5")
+    ax.set_title("H2O 百货店计上额 Top 15 大分类")
+    ax.xaxis.set_major_formatter(metric_formatter())
+    ax.grid(axis="x", alpha=0.2)
+    path = FIGURES_DIR / "h2o_hyakkaten_top_categories.png"
+    fig.savefig(path, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+    return path
+
+
 def plot_nankai_monthly_channels(con: duckdb.DuckDBPyConnection) -> Path:
     ensure_plotting_imports()
     rows = fetch_rows(
@@ -310,6 +364,7 @@ def plot_cross_source_monthly_index(con: duckdb.DuckDBPyConnection) -> Path:
         SELECT
             month_id,
             AVG(h2o_sales_index) AS h2o_sales_index,
+            AVG(h2o_hyakkaten_sales_index) AS h2o_hyakkaten_sales_index,
             AVG(nankai_ic_index) AS nankai_ic_index,
             AVG(nankai_visa_index) AS nankai_visa_index,
             AVG(nankai_qr_index) AS nankai_qr_index
@@ -322,6 +377,7 @@ def plot_cross_source_monthly_index(con: duckdb.DuckDBPyConnection) -> Path:
     fig, ax = plt.subplots(figsize=figure_size(14, 6))
     for label, color in [
         ("h2o_sales_index", "#38a169"),
+        ("h2o_hyakkaten_sales_index", "#805ad5"),
         ("nankai_ic_index", "#2d3748"),
         ("nankai_visa_index", "#3182ce"),
         ("nankai_qr_index", "#dd6b20"),
@@ -345,6 +401,8 @@ def generate_figures(con: duckdb.DuckDBPyConnection) -> list[Path]:
         plot_h2o_top_stores(con),
         plot_h2o_top_departs(con),
         plot_h2o_member_age_gender(con),
+        plot_h2o_hyakkaten_daily(con),
+        plot_h2o_hyakkaten_top_categories(con),
         plot_nankai_monthly_channels(con),
         plot_nankai_hourly(con),
         plot_nankai_top_stations(con),

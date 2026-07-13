@@ -1,0 +1,4 @@
+area_name,h2o_store_name,nankai_station_name,total_h2o_sales,total_h2o_item_rows,total_nankai_events,avg_weekday_h2o_sales,avg_weekend_h2o_sales,avg_weekday_nankai_events,avg_weekend_nankai_events,h2o_weekend_lift_pct,nankai_weekend_lift_pct,corr_all_total,corr_weekday_total,corr_weekend_total,corr_all_ic,corr_all_visa,corr_all_qr,peak_h2o_weekday_hour,peak_h2o_weekend_hour,peak_nankai_weekday_hour,peak_nankai_weekend_hour,priority_rank_score,story_priority_rank,story_priority
+天下茶屋,Ｉ天下茶屋,天下茶屋,1293589985.0,3921473,23009911,3471723.56,3725674.39,70852.68,43436.16,7.31,-38.7,-0.2076,-0.1587,0.0834,-0.2078,-0.0523,0.1395,11,11,18,17,4,1,High
+中百舌鳥,Ｑ中百舌鳥,中百舌鳥,470798398.0,1631532,14560541,1284258.8,1303912.04,43895.32,29844.83,1.53,-32.01,0.0762,0.1146,0.1138,0.0752,0.1272,0.0622,11,11,18,17,5,2,Medium
+和泉中央,Ｉ和泉中央,和泉中央,100489352.0,317522,8389147,246028.53,348806.79,25947.07,15547.71,41.77,-40.08,-0.4888,-0.205,0.0257,-0.4891,-0.1933,0.1581,11,11,7,7,9,3,Watch
